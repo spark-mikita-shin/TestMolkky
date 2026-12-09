@@ -105,6 +105,8 @@ function route(){
   const [v, id] = location.hash.replace(/^#\/?/, '').split('/');
   window.scrollTo(0, 0);
   if (v === 'setup') return showSetup();
+  if (v === 'cpu-setup') return showCpuSetup();
+  if (v === 'cpu' && db.cpuCurrent) return showCpuGame();
   if (v === 'game' && db.current) return showGame();
   if (v === 'result' && id) return showResult(id);
   if (v === 'records') return showRecords();
@@ -125,7 +127,9 @@ function showHome(){
       el('p', {class: 'sub'}, 'てんすう計算は おまかせ！')),
     el('div', {class: 'menu'},
       db.current ? el('button', {class: 'btn big resume', onclick: () => go('#/game')}, '▶ しあいの つづき') : null,
-      el('button', {class: 'btn big green', onclick: () => go('#/setup')}, '＋ あたらしい しあい'),
+      el('button', {class: 'btn big green', onclick: () => go('#/setup')}, '＋ あたらしい しあい（点数けいさん）'),
+      db.cpuCurrent ? el('button', {class: 'btn big resume', onclick: () => go('#/cpu')}, '▶ VS コンピューターの つづき') : null,
+      el('button', {class: 'btn big blue', onclick: () => go('#/cpu-setup')}, '★ VS コンピューター（ゲーム）'),
       el('button', {class: 'btn big', onclick: () => go('#/records')}, `きろく（${db.records.length}）`),
       el('button', {class: 'btn big ghost', onclick: showRules}, 'ルールを みる')),
     recent.length ? el('div', {class: 'box'}, el('h2', {}, 'さいきんの しあい'),
@@ -411,6 +415,7 @@ function trophySVG(){
   return `<svg viewBox="0 0 16 16" width="80" height="80" shape-rendering="crispEdges"><g fill="#3b2a1a"><rect x="3" y="1" width="10" height="1"/><rect x="2" y="2" width="1" height="5"/><rect x="13" y="2" width="1" height="5"/><rect x="0" y="2" width="2" height="1"/><rect x="14" y="2" width="2" height="1"/><rect x="0" y="3" width="1" height="3"/><rect x="15" y="3" width="1" height="3"/><rect x="1" y="6" width="2" height="1"/><rect x="13" y="6" width="2" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="4" y="8" width="8" height="1"/><rect x="7" y="9" width="2" height="3"/><rect x="4" y="12" width="8" height="1"/><rect x="4" y="13" width="1" height="2"/><rect x="11" y="13" width="1" height="2"/><rect x="4" y="15" width="8" height="1"/></g><g fill="#ffcf3f"><rect x="3" y="2" width="10" height="5"/><rect x="4" y="7" width="8" height="1"/><rect x="5" y="13" width="6" height="2"/></g><rect x="4" y="2" width="2" height="4" fill="#fff3b0"/></svg>`;
 }
 function rematch(m){
+  if (m.mode === 'cpu') return startCpuMatch(m.teams[0].name, m.level, {...m.settings}, 1 - m.legs[0].first);
   db.current = {id: uid(), startedAt: Date.now(), endedAt: null, place: m.place || '', memo: '', settings: {...m.settings},
     teams: JSON.parse(JSON.stringify(m.teams)), legs: [{first: 1 - m.legs[0].first, throws: [], winner: null}], done: false, winner: null};
   save(); go('#/game');
@@ -427,7 +432,7 @@ function showRecords(){
       const wins = legWins(r);
       const sc = r.settings.legs > 1 ? [wins[0], wins[1]] : [s[0].score[0], s[0].score[1]];
       return el('button', {class: 'box rec', onclick: () => go('#/record/' + r.id)},
-        el('div', {class: 'd'}, `${fmtDate(r.startedAt)}${r.place ? '・' + r.place : ''}`),
+        el('div', {class: 'd'}, r.mode === 'cpu' ? el('span', {class: 'cpu-tag'}, 'ゲーム') : null, `${fmtDate(r.startedAt)}${r.place ? '・' + r.place : ''}`),
         el('div', {class: 'vs'},
           el('span', {class: 't', style: 'color:var(--a-dark)'}, (r.winner === 0 ? '★' : '') + teamName(r, 0)),
           el('span', {class: 's'}, `${sc[0]} - ${sc[1]}`),
